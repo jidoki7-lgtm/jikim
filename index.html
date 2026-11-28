@@ -2,503 +2,196 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="올리기 전에 지키고, 퍼진 뒤엔 증명하는 사진 보호 앱 프로토타입">
-<title>지킴 사진 보호</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LensGuard</title>
 <style>
-/* Layout: 넓은 화면은 왼쪽 소개 + 오른쪽 폰 프레임, 좁은 화면은 앱 화면 하나 */
-:root{
-  --bg:#EDF1F4; --surface:#FFFFFF; --sunk:#F4F7F9; --ink:#142230; --muted:#5B6B79; --line:#D3DCE3;
-  --accent:#1F4FD8; --accent-ink:#FFFFFF; --safe:#0E8A60; --safe-bg:#E3F4EC; --warn:#B4500B; --warn-bg:#FBEDE2;
-  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0D141B; --surface:#16202A; --sunk:#111A22; --ink:#E6EDF3; --muted:#93A4B3; --line:#26333F;
-  --accent:#7B9CFF; --accent-ink:#0B1220; --safe:#3DD39B; --safe-bg:#12302A; --warn:#F5A54A; --warn-bg:#33230F; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0D141B; --surface:#16202A; --sunk:#111A22; --ink:#E6EDF3; --muted:#93A4B3; --line:#26333F;
-  --accent:#7B9CFF; --accent-ink:#0B1220; --safe:#3DD39B; --safe-bg:#12302A; --warn:#F5A54A; --warn-bg:#33230F; color-scheme:dark}
-
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px}
-button,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:48px;align-items:start}
-@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:20px}}
-
-/* 소개 */
-.intro{padding-top:24px;min-width:0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
-.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
-.mark svg{width:16px;height:16px}
-.intro h1{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:20px 0 12px;text-wrap:balance;letter-spacing:-.02em}
-.intro p.lead{color:var(--muted);max-width:34em;margin:0 0 28px}
-.feat{display:grid;gap:18px;margin:0;padding:0;list-style:none}
-.feat li{display:grid;grid-template-columns:28px 1fr;gap:12px}
-.feat .k{font-family:var(--f-mono);font-size:12px;color:var(--accent);padding-top:3px}
-.feat b{display:block;font-size:15px}
-.feat span{color:var(--muted);font-size:14px}
-.note{margin-top:28px;padding:14px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px;max-width:36em}
-@media (max-width:860px){.intro{padding-top:0}.intro h1{font-size:24px;margin:14px 0 8px}.intro p.lead{margin-bottom:0}.feat,.note{display:none}}
-
-/* 폰 */
-.phone{background:var(--surface);border:1px solid var(--line);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;min-height:760px;
-  box-shadow:0 30px 60px -30px rgba(20,34,48,.35)}
-@media (max-width:860px){.phone{border-radius:20px;min-height:0}}
-.bar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 10px}
-.bar .brand{font-size:17px}
-.shield{font-size:12px;font-family:var(--f-mono);color:var(--safe);background:var(--safe-bg);padding:3px 9px;border-radius:99px}
-.screen{flex:1;padding:6px 20px 20px;display:flex;flex-direction:column;gap:16px;min-width:0}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--surface);
-  padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabs button{background:none;border:0;padding:10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted);cursor:pointer}
-.tabs button svg{width:22px;height:22px}
-.tabs button[aria-selected="true"]{color:var(--accent);font-weight:500}
-
-h2{font-size:20px;margin:4px 0 0;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
-.photo{position:relative;border-radius:16px;overflow:hidden;background:var(--sunk);aspect-ratio:4/5;max-width:100%}
-.photo img,.photo canvas{width:100%;height:100%;object-fit:cover;display:block}
-.tag{position:absolute;left:10px;top:10px;font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(10,18,26,.62);color:#fff}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;background:var(--surface);cursor:pointer}
-.chip b{font-weight:500;color:var(--accent)}
-.btn{border:0;border-radius:14px;padding:15px 18px;font-weight:700;font-size:16px;cursor:pointer;width:100%}
-.btn.primary{background:var(--accent);color:var(--accent-ink)}
-.btn.ghost{background:var(--sunk);color:var(--ink);font-weight:500;font-size:15px}
-.btn.sm{padding:10px 14px;font-size:14px;border-radius:10px;width:auto}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row>.btn{flex:1}
-input[type=file]{display:none}
-
-/* 처리 단계 */
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.steps li{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);color:var(--muted)}
-.steps li .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
-.steps li.run{color:var(--ink)}
-.steps li.run .dot{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
-.steps li.ok{color:var(--ink)}
-.steps li.ok .dot{border-color:var(--safe);background:var(--safe)}
-.steps li.ok .dot::after{content:"";width:8px;height:4px;border:2px solid var(--surface);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
-.steps .v{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.steps li.run .dot{animation:none;border-top-color:var(--accent)}}
-
-/* 지표 */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.stats div{background:var(--surface);padding:10px 12px;min-width:0}
-.stats small{display:block;font-size:11px;color:var(--muted);letter-spacing:.02em}
-.stats b{font-family:var(--f-mono);font-weight:500;font-size:15px;font-variant-numeric:tabular-nums}
-#fVis{font-family:var(--f-body);font-size:14px}
-.ok-t{color:var(--safe)} .bad-t{color:var(--warn)}
-
-.share{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.share button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:var(--ink);padding:4px 0}
-.share .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
-.hint{font-size:12px;color:var(--muted);margin:0}
-
-/* 비교 */
-.compare{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/5;background:var(--sunk);max-width:100%;touch-action:pan-y}
-.compare canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.compare .after{clip-path:inset(0 0 0 var(--x,50%))}
-.compare .line{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:#fff;transform:translateX(-1px);pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
-.compare .knob{position:absolute;top:50%;left:var(--x,50%);width:34px;height:34px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);pointer-events:none;display:grid;place-items:center;color:#142230;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-.compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
-.compare .lt{left:10px;right:auto}.compare .rt{left:auto;right:10px}
-.field{display:grid;gap:8px}
-.field label{font-size:13px;font-weight:500;display:flex;justify-content:space-between}
-.field label span{font-family:var(--f-mono);color:var(--accent);font-weight:400}
-input[type=range].slider{width:100%;accent-color:var(--accent)}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:10px;padding:3px}
-.seg button{border:0;background:none;padding:8px;border-radius:8px;font-size:13px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--surface);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.toggle{display:flex;align-items:center;justify-content:space-between;font-size:14px}
-.toggle input{width:20px;height:20px;accent-color:var(--accent)}
-
-.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
-.card h3{margin:0;font-size:15px}
-.text{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--sunk);font-family:var(--f-mono);font-size:14px}
-.result{border-radius:12px;padding:12px 14px;font-size:14px;display:grid;gap:4px}
-.result.good{background:var(--safe-bg)} .result.bad{background:var(--warn-bg)}
-.result b{font-size:15px}
-.result.good b{color:var(--safe)} .result.bad b{color:var(--warn)}
-.result code{font-family:var(--f-mono);font-size:13px;word-break:break-all}
-.history{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.history li{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;font-size:13px}
-.history img{width:44px;height:55px;object-fit:cover;border-radius:6px}
-.history code{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);
-  padding:11px 16px;border-radius:12px;font-size:14px;max-width:min(92vw,380px);opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
-.toast.on{opacity:1}
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#14171c;--sub:#60666f;--line:#e3e6ea;--accent:#2457d6;--warn:#d4541c;--ok:#1f8a4c;--mid:#b7830f}
+  @media (prefers-color-scheme:dark){:root{--bg:#101215;--card:#181b20;--ink:#eceef1;--sub:#9aa1ab;--line:#2a2f36;--accent:#6b93ff;--warn:#ff8a5c;--ok:#4cc783;--mid:#e0b33f}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:22px;margin:8px 0 2px}
+  .sub{color:var(--sub);margin:0 0 18px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  label.btn,button{appearance:none;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--accent);color:#fff;text-align:center}
+  label.btn.alt,button.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  button:disabled{opacity:.5;cursor:default}
+  input[type=file]{display:none}
+  video{width:100%;max-height:300px;background:#000;border-radius:10px}
+  .verdict{font-size:18px;font-weight:700}
+  .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid currentColor}
+  .hi{color:var(--warn)}.md{color:var(--mid)}.lo{color:var(--ok)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+  .frame{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;cursor:pointer}
+  .frame canvas{display:block;width:100%;height:auto}
+  .frame .n{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.65);color:#fff;border-radius:6px;font-size:12px;padding:1px 6px}
+  ul{margin:8px 0 0;padding-left:20px}
+  li{margin:4px 0}
+  .note{font-size:13px;color:var(--sub)}
+  .bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  dialog{border:0;border-radius:14px;padding:0;max-width:92vw;background:var(--card);color:var(--ink)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog canvas{max-width:90vw;max-height:80vh;display:block}
+  dialog .cap{padding:10px 14px;font-size:14px}
 </style>
-
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
 </head>
 <body>
-<div class="wrap">
-  <section class="intro">
-    <div class="brand"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>지킴</div>
-    <h1>올리기 전에 지키고, 퍼진 뒤엔 증명하는 사진 보호 앱</h1>
-    <p class="lead">사진을 SNS에 올리기 전에 AI 합성을 방해하는 보호 노이즈와 보이지 않는 소유자 워터마크를 한 번에 넣습니다. 오른쪽 화면에서 직접 눌러 보세요.</p>
-    <ul class="feat">
-      <li><div class="k">01</div><div><b>사진 보호 필터</b><span>눈에 띄지 않는 크기(ε)로 픽셀을 흔들어 얼굴 학습과 합성을 방해합니다. 강도와 화질(PSNR)을 함께 보여줍니다.</span></div></li>
-      <li><div class="k">02</div><div><b>보이지 않는 워터마크</b><span>8×8 블록 밝기에 소유자 ID와 날짜를 반복해 숨깁니다. JPEG 압축 뒤에도 읽히는지 바로 시험할 수 있습니다.</span></div></li>
-      <li><div class="k">03</div><div><b>원클릭 업로드</b><span>사진 선택 → 보호 → 워터마크 → 검증 → 공유가 버튼 하나로 끝납니다.</span></div></li>
-    </ul>
-    <p class="note">프로토타입 안내: 여기서는 보호 노이즈를 무작위 섭동으로 흉내 냅니다. 실제 앱은 PhotoGuard·Fawkes처럼 AI 모델을 상대로 최적화한 노이즈를 써야 효과가 납니다. 사진은 이 브라우저 안에서만 처리되고 어디로도 전송되지 않습니다.</p>
-  </section>
+<main>
+  <h1>LensGuard</h1>
+  <p class="sub">영상 속 사람이 스마트(AI) 안경이나 초소형 카메라를 착용했는지 AI가 분석합니다.</p>
 
-  <main class="phone" aria-label="지킴 앱 화면">
-    <div class="bar">
-      <div class="brand"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/></svg></div>지킴</div>
-      <span class="shield" id="countBadge">보호한 사진 0장</span>
+  <div class="card">
+    <div class="row">
+      <label class="btn">📹 영상 촬영<input id="rec" type="file" accept="video/*" capture="environment"></label>
+      <label class="btn alt">📁 영상 선택<input id="pick" type="file" accept="video/*"></label>
     </div>
+    <p class="note" style="margin:10px 0 0">5~10초 정도, 얼굴·상체가 밝게 잘 보이도록 가까이서 천천히 촬영하면 정확도가 올라갑니다.</p>
+    <video id="vid" controls playsinline hidden></video>
+    <div class="row" style="margin-top:12px">
+      <button id="go" disabled>분석 시작</button>
+      <span id="mode" class="note" style="align-self:center"></span>
+    </div>
+    <div class="bar" hidden id="barw"><i id="bar"></i></div>
+    <p id="msg" class="note"></p>
+  </div>
 
-    <!-- 원클릭 -->
-    <section class="screen" id="v-home">
-      <div id="h-select" style="display:grid;gap:16px">
-        <div><h2>사진 올리기 전에 보호하세요</h2><p class="sub">버튼 한 번으로 보호 필터와 워터마크가 들어갑니다.</p></div>
-        <div class="photo"><canvas id="homeCanvas"></canvas><span class="tag" id="homeTag">예시 사진</span></div>
-        <div class="chips">
-          <button class="chip" data-go="filter">보호 강도 <b id="chipStrength">보통</b></button>
-          <button class="chip" data-go="wm">워터마크 <b id="chipOwner">minji_07</b></button>
-        </div>
-        <div class="row">
-          <button class="btn ghost" id="pickBtn">다른 사진 선택</button>
-        </div>
-        <button class="btn primary" id="goBtn">보호하고 공유하기</button>
-        <input type="file" id="pickFile" accept="image/*">
-      </div>
+  <div id="out" hidden>
+    <div class="card" id="sum"></div>
+    <div class="card"><b>프레임별 결과</b> <span class="note">(탭하면 크게 보기)</span><div class="grid" id="grid"></div></div>
+  </div>
 
-      <div id="h-run" hidden style="display:grid;gap:16px">
-        <div><h2>보호하는 중</h2><p class="sub">사진은 이 기기 안에서만 처리됩니다.</p></div>
-        <ul class="steps" id="steps">
-          <li data-s="0"><span class="dot"></span>사진 크기 맞추기<span class="v"></span></li>
-          <li data-s="1"><span class="dot"></span>보호 노이즈 넣기<span class="v"></span></li>
-          <li data-s="2"><span class="dot"></span>워터마크 숨기기<span class="v"></span></li>
-          <li data-s="3"><span class="dot"></span>워터마크 다시 읽어 검증<span class="v"></span></li>
-        </ul>
-      </div>
-
-      <div id="h-done" hidden style="display:grid;gap:16px">
-        <div><h2>보호 완료</h2><p class="sub">이제 올려도 됩니다. 공유할 곳을 고르세요.</p></div>
-        <div class="photo"><img id="doneImg" alt="보호 처리된 사진"><span class="tag">보호됨 · 워터마크 포함</span></div>
-        <div class="stats">
-          <div><small>노이즈 크기 ε</small><b id="dEps">6/255</b></div>
-          <div><small>화질 PSNR</small><b id="dPsnr">–</b></div>
-          <div><small>워터마크</small><b id="dWm" class="ok-t">–</b></div>
-        </div>
-        <div class="share" id="share">
-          <button data-t="인스타그램"><span class="ic" style="background:#C13584">IG</span>인스타그램</button>
-          <button data-t="카카오톡"><span class="ic" style="background:#F2C200;color:#3A1D1D">K</span>카카오톡</button>
-          <button data-t="X"><span class="ic" style="background:#222">X</span>X</button>
-          <button data-t="save"><span class="ic" style="background:var(--accent);color:var(--accent-ink)">↓</span>저장</button>
-        </div>
-        <p class="hint">사진을 길게 누르거나 오른쪽 클릭하면 보호된 원본(PNG)을 저장할 수 있어요.</p>
-        <button class="btn ghost" id="againBtn">다른 사진 보호하기</button>
-        <div class="card" id="histCard" hidden>
-          <h3>보호 기록</h3>
-          <ul class="history" id="history"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- 보호 필터 -->
-    <section class="screen" id="v-filter" hidden>
-      <div><h2>사진 보호 필터</h2><p class="sub">가운데 선을 밀어서 원본과 비교해 보세요.</p></div>
-      <div class="compare" id="compare">
-        <canvas id="cBefore"></canvas><canvas id="cAfter" class="after"></canvas>
-        <span class="tag lt">원본</span><span class="tag rt" id="afterTag">보호 후</span>
-        <div class="line"></div><div class="knob">↔</div>
-        <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="비교 위치">
-      </div>
-      <div class="seg" id="preset">
-        <button data-e="3">약하게</button><button data-e="6" aria-pressed="true">보통</button><button data-e="10">강하게</button>
-      </div>
-      <div class="field">
-        <label for="eps">노이즈 크기 <span id="epsVal">ε = 6/255</span></label>
-        <input type="range" class="slider" id="eps" min="1" max="16" value="6">
-      </div>
-      <label class="toggle" for="aiView">AI가 받는 변화만 크게 보기 (×12)<input type="checkbox" id="aiView"></label>
-      <div class="stats">
-        <div><small>최대 변화</small><b id="fEps">6/255</b></div>
-        <div><small>화질 PSNR</small><b id="fPsnr">–</b></div>
-        <div><small>눈으로 보기</small><b id="fVis">–</b></div>
-      </div>
-      <p class="hint">강할수록 합성 방해 효과는 커지지만 화질이 떨어집니다. PSNR 40dB 이상이면 대부분 차이를 알아보지 못합니다.</p>
-    </section>
-
-    <!-- 워터마크 -->
-    <section class="screen" id="v-wm" hidden>
-      <div><h2>보이지 않는 워터마크</h2><p class="sub">합성물이 퍼졌을 때 내 사진에서 나왔다는 증거가 됩니다.</p></div>
-      <div class="card">
-        <h3>숨길 정보</h3>
-        <div class="field">
-          <label for="owner">소유자 ID <span id="bytes">0/15 바이트</span></label>
-          <input class="text" id="owner" value="minji_07" maxlength="15" autocomplete="off">
-        </div>
-        <p class="hint" style="margin:0">실제로 들어가는 값: <code id="payloadPreview" style="font-family:var(--f-mono)"></code></p>
-      </div>
-      <div class="card">
-        <h3>워터마크 읽기</h3>
-        <div class="row">
-          <button class="btn ghost sm" id="vLast">방금 보호한 사진</button>
-          <button class="btn ghost sm" id="vUpload">사진 올려서 확인</button>
-          <input type="file" id="vFile" accept="image/*">
-        </div>
-        <p class="hint" style="margin:0">SNS가 사진을 바꿔도 남는지 시험하기</p>
-        <div class="row">
-          <button class="btn ghost sm" id="tJpeg">JPEG 압축</button>
-          <button class="btn ghost sm" id="tNoise">잡음 추가</button>
-          <button class="btn ghost sm" id="tResize">50% 축소</button>
-        </div>
-        <div class="result" id="vResult" hidden></div>
-      </div>
-    </section>
-
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>원클릭</button>
-      <button role="tab" data-v="filter" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2M16 17h2"/></svg>보호 필터</button>
-      <button role="tab" data-v="wm" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/><path d="M9 11h4"/></svg>워터마크</button>
-    </nav>
-  </main>
-</div>
-<div class="toast" id="toast" role="status"></div>
+  <p class="note">※ 이 결과는 AI의 추정이며 오탐·미탐이 있을 수 있습니다. 영상은 분석 목적으로만 쓰이고 서버에 저장되지 않으며, 사람의 신원은 식별하지 않습니다. 타인을 촬영할 때는 해당 지역의 법과 상대방의 사생활을 존중해 주세요.</p>
+  <dialog id="dlg"><canvas id="big"></canvas><div class="cap" id="cap"></div></dialog>
+</main>
 
 <script>
-const $=s=>document.querySelector(s);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const ctxOf=c=>c.getContext('2d',{willReadFrequently:true});
+const $ = id => document.getElementById(id);
+const N_FRAMES = 8, MAX_W = 1024;
+let file = null, frames = [];       // frames: {canvas, dataUrl}
+let results = [];
 
-/* ---------- 상태 ---------- */
-const S={orig:null,isSample:true,eps:6,owner:'minji_07',last:null,lastOrig:null,count:0,history:[]};
+fetch('/api/status').then(r => r.json()).then(s => {
+  $('mode').textContent = s.mock ? '⚠ 데모(MOCK) 모드: API 키가 없어 가짜 결과가 표시됩니다' : '모델: ' + s.model;
+}).catch(() => {});
 
-/* ---------- 예시 사진 (그림으로 그린 인물) ---------- */
-function makeSample(){
-  const c=document.createElement('canvas');c.width=640;c.height=800;const g=ctxOf(c);
-  let gr=g.createLinearGradient(0,0,0,800);gr.addColorStop(0,'#9DB4D6');gr.addColorStop(1,'#E5CDB8');g.fillStyle=gr;g.fillRect(0,0,640,800);
-  for(let i=0;i<14;i++){g.fillStyle=`rgba(255,255,255,${.06+Math.random()*.1})`;g.beginPath();g.arc(Math.random()*640,Math.random()*500,20+Math.random()*60,0,7);g.fill();}
-  g.fillStyle='#2F4B6C';g.beginPath();g.ellipse(320,900,300,250,0,0,7);g.fill();
-  g.fillStyle='#D9A584';g.fillRect(272,520,96,150);
-  g.fillStyle='#2A1E1A';g.beginPath();g.ellipse(320,380,165,205,0,0,7);g.fill();
-  gr=g.createRadialGradient(300,380,30,320,400,190);gr.addColorStop(0,'#F0C6A6');gr.addColorStop(1,'#D9A584');
-  g.fillStyle=gr;g.beginPath();g.ellipse(320,410,135,170,0,0,7);g.fill();
-  g.fillStyle='#2A1E1A';g.beginPath();g.ellipse(300,272,150,78,-.12,0,7);g.fill();
-  g.fillStyle='rgba(225,120,110,.25)';[[245,470],[395,470]].forEach(([x,y])=>{g.beginPath();g.ellipse(x,y,30,16,0,0,7);g.fill();});
-  [[268,410],[372,410]].forEach(([x,y])=>{g.fillStyle='#fff';g.beginPath();g.ellipse(x,y,23,11,0,0,7);g.fill();g.fillStyle='#3B2A20';g.beginPath();g.arc(x,y,9,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x+3,y-3,2.5,0,7);g.fill();});
-  g.strokeStyle='#2A1E1A';g.lineWidth=6;g.lineCap='round';
-  g.beginPath();g.moveTo(240,378);g.quadraticCurveTo(268,366,296,376);g.stroke();
-  g.beginPath();g.moveTo(344,376);g.quadraticCurveTo(372,366,400,378);g.stroke();
-  g.strokeStyle='#B98466';g.lineWidth=3;g.beginPath();g.moveTo(322,420);g.quadraticCurveTo(312,465,330,470);g.stroke();
-  g.strokeStyle='#B5564F';g.lineWidth=5;g.beginPath();g.moveTo(286,512);g.quadraticCurveTo(320,535,354,512);g.stroke();
-  const d=g.getImageData(0,0,640,800),p=d.data;
-  for(let i=0;i<p.length;i+=4){const n=(Math.random()-.5)*12;p[i]+=n;p[i+1]+=n;p[i+2]+=n;}
-  return d;
+function onFile(e){
+  file = e.target.files[0]; if(!file) return;
+  const v = $('vid'); v.src = URL.createObjectURL(file); v.hidden = false;
+  $('go').disabled = false; $('out').hidden = true; $('msg').textContent = '';
 }
+$('rec').onchange = onFile; $('pick').onchange = onFile;
 
-/* ---------- 이미지 유틸 ---------- */
-function toCanvas(d){const c=document.createElement('canvas');c.width=d.width;c.height=d.height;ctxOf(c).putImageData(d,0,0);return c;}
-function paint(canvas,d){canvas.width=d.width;canvas.height=d.height;ctxOf(canvas).putImageData(d,0,0);}
-function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
-function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});}
-async function imageDataFrom(src,maxSide){
-  const img=await loadImg(src);let w=img.naturalWidth,h=img.naturalHeight;
-  if(maxSide&&Math.max(w,h)>maxSide){const k=maxSide/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
-  const c=document.createElement('canvas');c.width=w;c.height=h;const g=ctxOf(c);g.drawImage(img,0,0,w,h);return g.getImageData(0,0,w,h);
+function seek(v, t){
+  return new Promise(res => { v.onseeked = () => res(); v.currentTime = t; });
 }
-function clone(d){return new ImageData(new Uint8ClampedArray(d.data),d.width,d.height);}
-function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function psnr(a,b){let s=0,n=0;for(let i=0;i<a.data.length;i+=4){for(let c=0;c<3;c++){const e=a.data[i+c]-b.data[i+c];s+=e*e;}n+=3;}const mse=s/n;return mse===0?99:10*Math.log10(255*255/mse);}
-
-/* ---------- 1. 보호 필터: L∞ 크기 ε 안에서 픽셀 섭동 ---------- */
-function protect(src,eps,seed=20261128){
-  const out=clone(src),p=out.data,r=mulberry32(seed),w=src.width;
-  for(let i=0;i<p.length;i+=4){
-    const x=(i/4)%w,y=((i/4)/w)|0;
-    const wave=Math.sin(x*1.7+y*0.9)*Math.cos(y*1.3-x*0.4); // 고주파 패턴
-    for(let c=0;c<3;c++){const n=(r()*2-1)*0.6+wave*0.4;p[i+c]=p[i+c]+Math.round(eps*Math.max(-1,Math.min(1,n)));}
+async function extractFrames(){
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(file);
+  await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('영상을 읽을 수 없습니다')); });
+  const dur = isFinite(v.duration) ? v.duration : 5;
+  const out = [];
+  for (let i = 0; i < N_FRAMES; i++){
+    const t = Math.min(dur - 0.05, (dur * (i + 0.5)) / N_FRAMES);
+    await seek(v, Math.max(0, t));
+    const sc = Math.min(1, MAX_W / v.videoWidth);
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    out.push({canvas: c, dataUrl: c.toDataURL('image/jpeg', 0.82), t});
+    $('bar').style.width = ((i + 1) / N_FRAMES * 40) + '%';
   }
   return out;
 }
-function diffView(a,b,k=12){const o=clone(a),p=o.data;for(let i=0;i<p.length;i+=4){for(let c=0;c<3;c++)p[i+c]=128+(b.data[i+c]-a.data[i+c])*k;}return o;}
 
-/* ---------- 2. 워터마크: 8×8 블록 평균 밝기 양자화(QIM) + 반복 다수결 ---------- */
-const WM={B:8,D:8,MAGIC:0xA5C3,LEN:24,SEED:1234};
-const TOTAL_BITS=16+8+WM.LEN*8+8;
-function crc8(bytes){let c=0;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=c&0x80?((c<<1)^0x07)&0xff:(c<<1)&0xff;}return c;}
-function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
-function payloadText(){return `${S.owner}|${today()}`;}
-function buildBits(text){
-  let b=new TextEncoder().encode(text);if(b.length>WM.LEN)b=b.slice(0,WM.LEN);
-  const data=new Uint8Array(WM.LEN);data.set(b);
-  const bytes=[WM.MAGIC>>8,WM.MAGIC&255,b.length,...data,crc8([b.length,...data])];
-  const bits=[];bytes.forEach(v=>{for(let k=7;k>=0;k--)bits.push((v>>k)&1);});return bits;
-}
-function blockOrder(d){
-  const bx=Math.floor(d.width/WM.B),by=Math.floor(d.height/WM.B),n=bx*by,perm=Array.from({length:n},(_,i)=>i),r=mulberry32(WM.SEED);
-  for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[perm[i],perm[j]]=[perm[j],perm[i]];}
-  return{bx,perm};
-}
-function blockMean(p,w,x0,y0){let s=0;for(let y=y0;y<y0+WM.B;y++)for(let x=x0;x<x0+WM.B;x++){const i=(y*w+x)*4;s+=p[i]+p[i+1]+p[i+2];}return s/(WM.B*WM.B*3);}
-function embed(src,text){
-  const out=clone(src),p=out.data,w=out.width,bits=buildBits(text),{bx,perm}=blockOrder(out),D=WM.D;
-  perm.forEach((blk,j)=>{
-    const bit=bits[j%TOTAL_BITS],x0=(blk%bx)*WM.B,y0=Math.floor(blk/bx)*WM.B;
-    const m=blockMean(p,w,x0,y0),off=bit?D/2:0,target=Math.round((m-off)/D)*D+off;
-    let t=target;if(t<6)t+=D;if(t>249)t-=D; // 포화 영역 피하기
-    const delta=t-m;
-    for(let y=y0;y<y0+WM.B;y++)for(let x=x0;x<x0+WM.B;x++){const i=(y*w+x)*4;p[i]+=delta;p[i+1]+=delta;p[i+2]+=delta;}
+$('go').onclick = async () => {
+  $('go').disabled = true; $('barw').hidden = false; $('bar').style.width = '0';
+  $('msg').textContent = '프레임 추출 중…';
+  try{
+    frames = await extractFrames();
+    $('msg').textContent = 'AI 분석 중… (프레임 ' + frames.length + '장)';
+    $('bar').style.width = '50%';
+    const r = await fetch('/api/analyze', {method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({frames: frames.map(f => f.dataUrl)})});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || '서버 오류');
+    results = j.results; $('bar').style.width = '100%';
+    render(j.mock); $('msg').textContent = '';
+  }catch(err){
+    $('msg').textContent = '오류: ' + err.message;
+  }finally{
+    $('go').disabled = false; setTimeout(() => $('barw').hidden = true, 500);
+  }
+};
+
+function levelOf(c){ return c >= .7 ? 'hi' : c >= .4 ? 'md' : 'lo'; }
+const KIND_KO = {none:'안경 없음', regular:'일반 안경', sunglasses:'선글라스',
+  smart_glasses_suspected:'스마트 안경 의심', smart_glasses_likely:'스마트 안경 가능성 높음'};
+const CAM_KO = {pinhole:'핀홀 렌즈', lens:'렌즈', led:'LED/표시등', unknown:'불명'};
+
+function render(mock){
+  $('out').hidden = false;
+  const ok = results.filter(r => !r.error);
+  // 안경 집계
+  let gScore = 0, gKind = 'none', gFrames = 0;
+  ok.forEach(r => {
+    const g = r.glasses; if(!g) return;
+    if (g.kind === 'smart_glasses_suspected' || g.kind === 'smart_glasses_likely'){
+      gFrames++; if (g.confidence > gScore){ gScore = g.confidence; gKind = g.kind; }
+    }
   });
-  return out;
-}
-function extract(d){
-  const{bx,perm}=blockOrder(d),p=d.data,w=d.width,D=WM.D,votes=new Float64Array(TOTAL_BITS),cnt=new Uint32Array(TOTAL_BITS);
-  if(perm.length<TOTAL_BITS*3)return{ok:false,why:'사진이 너무 작아 워터마크를 담을 수 없습니다.'};
-  perm.forEach((blk,j)=>{const m=blockMean(p,w,(blk%bx)*WM.B,Math.floor(blk/bx)*WM.B);const r=((m%D)+D)%D;const bit=(r>=D/4&&r<3*D/4)?1:0;votes[j%TOTAL_BITS]+=bit?1:-1;cnt[j%TOTAL_BITS]++;});
-  const bits=Array.from(votes,v=>v>0?1:0);
-  let agree=0;votes.forEach((v,i)=>agree+=(Math.abs(v)+cnt[i])/2);const conf=agree/perm.length;
-  const bytes=[];for(let i=0;i<bits.length;i+=8){let v=0;for(let k=0;k<8;k++)v=(v<<1)|bits[i+k];bytes.push(v);}
-  const magic=(bytes[0]<<8)|bytes[1],len=bytes[2],data=bytes.slice(3,3+WM.LEN),crc=bytes[3+WM.LEN];
-  if(magic!==WM.MAGIC||len>WM.LEN||crc!==crc8([len,...data]))return{ok:false,conf,why:'워터마크 신호를 찾지 못했습니다.'};
-  return{ok:true,conf,text:new TextDecoder().decode(new Uint8Array(data.slice(0,len)))};
-}
-
-/* ---------- 변형 시험 ---------- */
-async function roundTrip(d,{type='image/png',q=0.92,scale=1}={}){
-  let c=toCanvas(d);
-  if(scale!==1){const s=document.createElement('canvas');s.width=Math.round(c.width*scale);s.height=Math.round(c.height*scale);ctxOf(s).drawImage(c,0,0,s.width,s.height);c=s;}
-  return imageDataFrom(c.toDataURL(type,q));
-}
-function addNoise(d,a=4){const o=clone(d),p=o.data;for(let i=0;i<p.length;i+=4){for(let c=0;c<3;c++)p[i+c]+=Math.round((Math.random()*2-1)*a);}return o;}
-
-/* ---------- 화면 ---------- */
-const homeCanvas=$('#homeCanvas'),cBefore=$('#cBefore'),cAfter=$('#cAfter');
-let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
-function strengthName(e){return e<=4?'약하게':e<=8?'보통':'강하게';}
-
-function show(v){
-  ['home','filter','wm'].forEach(k=>$('#v-'+k).hidden=k!==v);
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-  if(v==='filter')renderFilter();
-}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
-
-function homeState(s){$('#h-select').hidden=s!=='select';$('#h-run').hidden=s!=='run';$('#h-done').hidden=s!=='done';}
-
-function setPhoto(d,isSample){S.orig=d;S.isSample=isSample;paint(homeCanvas,d);$('#homeTag').textContent=isSample?'예시 사진':'선택한 사진';}
-
-$('#pickBtn').onclick=()=>$('#pickFile').click();
-$('#pickFile').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{setPhoto(await imageDataFrom(await readFile(f),1000),false);toast('사진을 불러왔어요.');}catch{toast('이 파일은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.');}
-  e.target.value='';
-};
-
-/* 원클릭 흐름 */
-$('#goBtn').onclick=async()=>{
-  homeState('run');
-  const lis=[...document.querySelectorAll('#steps li')];lis.forEach(l=>{l.className='';l.querySelector('.v').textContent='';});
-  const step=async(i,fn)=>{lis[i].className='run';await sleep(380);const v=await fn();lis[i].className='ok';lis[i].querySelector('.v').textContent=v||'';};
-  let prot,fin,check;
-  await step(0,()=>`${S.orig.width}×${S.orig.height}`);
-  await step(1,()=>{prot=protect(S.orig,S.eps);return `ε ${S.eps}/255`;});
-  await step(2,()=>{fin=embed(prot,payloadText());return `${TOTAL_BITS}비트`;});
-  await step(3,()=>{check=extract(fin);return check.ok?'일치':'실패';});
-  await sleep(250);
-  S.last=fin;S.lastOrig=S.orig;S.count++;
-  const url=toCanvas(fin).toDataURL('image/png');
-  $('#doneImg').src=url;
-  $('#dEps').textContent=`${S.eps}/255`;
-  $('#dPsnr').textContent=psnr(S.orig,fin).toFixed(1)+'dB';
-  $('#dWm').textContent=check.ok?'검증됨':'실패';$('#dWm').className=check.ok?'ok-t':'bad-t';
-  $('#countBadge').textContent=`보호한 사진 ${S.count}장`;
-  const t=new Date();
-  S.history.unshift({url:toCanvas(downscale(fin,88)).toDataURL('image/jpeg',.8),time:`${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`,payload:payloadText(),eps:S.eps});
-  renderHistory();
-  homeState('done');
-};
-function downscale(d,w){const c=toCanvas(d),s=document.createElement('canvas');s.width=w;s.height=Math.round(d.height*w/d.width);ctxOf(s).drawImage(c,0,0,s.width,s.height);return ctxOf(s).getImageData(0,0,s.width,s.height);}
-function renderHistory(){
-  $('#histCard').hidden=!S.history.length;
-  $('#history').innerHTML=S.history.map(h=>`<li><img src="${h.url}" alt=""><div>${h.time} 보호 · 강도 ${strengthName(h.eps)}<br><code>${escapeHtml(h.payload)}</code></div></li>`).join('');
-}
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('#share').onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;
-  const t=b.dataset.t;
-  toast(t==='save'?'사진을 길게 누르거나 오른쪽 클릭해서 저장하세요.':`실제 앱에서는 여기서 ${t} 공유 화면이 열려요.`);
-};
-$('#againBtn').onclick=()=>homeState('select');
-
-/* 보호 필터 화면 */
-let filterCache={key:''};
-function renderFilter(){
-  const key=S.orig.width+'x'+S.orig.height+':'+S.eps+':'+(S.isSample?'s':S.orig.data[1000]);
-  if(filterCache.key!==key){filterCache={key,prot:protect(S.orig,S.eps)};filterCache.diff=diffView(S.orig,filterCache.prot);}
-  paint(cBefore,S.orig);
-  const ai=$('#aiView').checked;paint(cAfter,ai?filterCache.diff:filterCache.prot);
-  $('#afterTag').textContent=ai?'AI가 받는 변화':'보호 후';
-  const ps=psnr(S.orig,filterCache.prot);
-  $('#fEps').textContent=`${S.eps}/255`;$('#fPsnr').textContent=ps.toFixed(1)+'dB';
-  $('#fVis').textContent=ps>=40?'거의 안 보임':ps>=34?'약간 보임':'눈에 띔';
-  $('#fVis').className=ps>=40?'ok-t':ps>=34?'':'bad-t';
-  $('#epsVal').textContent=`ε = ${S.eps}/255`;$('#chipStrength').textContent=strengthName(S.eps);
-  document.querySelectorAll('#preset button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.e===S.eps));
-}
-const cmp=$('#compare');$('#cmpRange').oninput=e=>cmp.style.setProperty('--x',e.target.value+'%');
-$('#eps').oninput=e=>{S.eps=+e.target.value;renderFilter();};
-$('#preset').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.eps=+b.dataset.e;$('#eps').value=S.eps;renderFilter();};
-$('#aiView').onchange=renderFilter;
-
-/* 워터마크 화면 */
-function updateOwner(){
-  let v=$('#owner').value.replace(/\|/g,'').trim()||'me';
-  while(new TextEncoder().encode(v+'|'+today()).length>WM.LEN)v=v.slice(0,-1);
-  S.owner=v;$('#chipOwner').textContent=v;
-  $('#bytes').textContent=`${new TextEncoder().encode(v).length}/15 바이트`;
-  $('#payloadPreview').textContent=payloadText();
-}
-$('#owner').oninput=updateOwner;
-
-function showResult(r,label){
-  const el=$('#vResult');el.hidden=false;
-  if(r.ok){
-    const [id,date]=r.text.split('|');
-    el.className='result good';
-    el.innerHTML=`<b>워터마크 확인됨</b><span>${label}</span><code>소유자 ${escapeHtml(id||'')} · 보호일 ${date?date.replace(/(\d{4})(\d{2})(\d{2})/,'$1.$2.$3'):'-'}</code><span style="font-size:12px;color:var(--muted)">블록 일치율 ${(r.conf*100).toFixed(0)}%</span>`;
-  }else{
-    el.className='result bad';
-    el.innerHTML=`<b>워터마크를 읽지 못함</b><span>${label}</span><span style="font-size:13px">${r.why}${r.conf?` (블록 일치율 ${(r.conf*100).toFixed(0)}%)`:''}</span>`;
+  if (gFrames === 0){
+    const k = ok.find(r => r.glasses && r.glasses.worn);
+    gKind = k ? k.glasses.kind : 'none';
   }
+  // 카메라 후보 집계
+  const cams = [];
+  ok.forEach(r => (r.camera_candidates || []).forEach(c => { if (c.confidence >= .35) cams.push({...c, frame: r.index}); }));
+  cams.sort((a, b) => b.confidence - a.confidence);
+
+  const lvl = gFrames ? levelOf(gScore) : 'lo';
+  let h = '';
+  if (mock) h += '<p class="note">⚠ 데모 결과입니다. 실제 분석이 아닙니다.</p>';
+  h += '<div class="verdict">안경: <span class="' + lvl + '">' + (KIND_KO[gKind] || gKind) + '</span>';
+  if (gFrames) h += ' <span class="tag ' + lvl + '">' + Math.round(gScore * 100) + '% · ' + gFrames + '/' + ok.length + '프레임</span>';
+  h += '</div>';
+  h += '<div class="verdict" style="margin-top:8px">초소형 카메라 후보: <span class="' + (cams.length ? levelOf(cams[0].confidence) : 'lo') + '">' + (cams.length ? cams.length + '건' : '발견 안 됨') + '</span></div>';
+  if (cams.length){
+    h += '<ul>' + cams.slice(0, 6).map(c =>
+      '<li><b>' + esc(c.where) + '</b> · ' + (CAM_KO[c.kind] || c.kind) + ' · ' + Math.round(c.confidence * 100) + '% <span class="note">(프레임 ' + (c.frame + 1) + ') ' + esc(c.evidence || '') + '</span></li>').join('') + '</ul>';
+  }
+  const bad = results.length - ok.length;
+  if (bad) h += '<p class="note">' + bad + '개 프레임은 분석에 실패했습니다.</p>';
+  const poor = ok.filter(r => r.image_quality === 'poor').length;
+  if (poor) h += '<p class="note">화질이 낮은 프레임이 ' + poor + '장 있어 결과가 부정확할 수 있습니다.</p>';
+  $('sum').innerHTML = h;
+
+  const grid = $('grid'); grid.innerHTML = '';
+  frames.forEach((f, i) => {
+    const r = results[i]; const c = document.createElement('canvas');
+    c.width = f.canvas.width; c.height = f.canvas.height;
+    const ctx = c.getContext('2d'); ctx.drawImage(f.canvas, 0, 0);
+    if (r && !r.error){ draw(ctx, c, r.glasses && r.glasses.bbox, '#ff8a5c', r.glasses && r.glasses.worn ? (KIND_KO[r.glasses.kind] || '') : '');
+      (r.camera_candidates || []).forEach(k => draw(ctx, c, k.bbox, '#ffd23f', k.where)); }
+    const d = document.createElement('div'); d.className = 'frame';
+    d.innerHTML = '<span class="n">' + (i + 1) + '</span>'; d.appendChild(c);
+    d.onclick = () => zoom(c, r); grid.appendChild(d);
+  });
 }
-async function needLast(){if(S.last)return true;toast('먼저 원클릭 탭에서 사진을 보호해 주세요.');return false;}
-$('#vLast').onclick=async()=>{if(await needLast())showResult(extract(S.last),'방금 보호한 사진 (변형 없음)');};
-$('#vUpload').onclick=()=>$('#vFile').click();
-$('#vFile').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{const d=await imageDataFrom(await readFile(f));showResult(extract(d),`올린 사진 ${d.width}×${d.height}`);}catch{toast('이 파일은 열 수 없어요.');}
-  e.target.value='';
-};
-$('#tJpeg').onclick=async()=>{if(!await needLast())return;showResult(extract(await roundTrip(S.last,{type:'image/jpeg',q:.7})),'JPEG 품질 70%로 다시 저장한 사진');};
-$('#tNoise').onclick=async()=>{if(!await needLast())return;showResult(extract(addNoise(S.last,3)),'픽셀마다 ±3 잡음을 더한 사진');};
-$('#tResize').onclick=async()=>{
-  if(!await needLast())return;
-  const r=extract(await roundTrip(S.last,{scale:.5}));
-  if(!r.ok)r.why='크기가 바뀌면 블록 위치가 어긋납니다. 실제 앱에서는 위치를 다시 맞추는 동기화 패턴을 함께 넣어야 합니다.';
-  showResult(r,'가로세로 50%로 줄인 사진');
-};
-
-/* 시작 */
-setPhoto(makeSample(),true);updateOwner();renderFilter();
+function draw(ctx, c, b, color, label){
+  if(!b) return;
+  const x = b.x * c.width, y = b.y * c.height, w = b.w * c.width, h = b.h * c.height;
+  ctx.lineWidth = Math.max(2, c.width / 250); ctx.strokeStyle = color; ctx.strokeRect(x, y, w, h);
+  if(label){ ctx.font = Math.round(c.width / 38) + 'px sans-serif'; ctx.fillStyle = color; ctx.fillText(label, x, Math.max(14, y - 5)); }
+}
+function zoom(c, r){
+  const big = $('big'); big.width = c.width; big.height = c.height; big.getContext('2d').drawImage(c, 0, 0);
+  $('cap').textContent = !r ? '' : r.error ? r.error : (r.notes || '') + (r.glasses && r.glasses.evidence ? ' — ' + r.glasses.evidence : '');
+  $('dlg').showModal();
+}
+$('dlg').onclick = () => $('dlg').close();
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 </script>
-
 </body>
 </html>
